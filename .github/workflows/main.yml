@@ -36,7 +36,16 @@ jobs:
         with:
           gradle-version: '4.10.3'
       - name: Build
-        run: gradle build --no-daemon
+        # Forge's download server is slow at times, so wait longer and try up to 3 times.
+        run: |
+          for attempt in 1 2 3; do
+            gradle build --no-daemon \
+              -Dorg.gradle.internal.http.connectionTimeout=300000 \
+              -Dorg.gradle.internal.http.socketTimeout=300000 && exit 0
+            echo "Attempt $attempt failed"
+            sleep 30
+          done
+          exit 1
         working-directory: ${{ env.PROJECT }}
       - uses: actions/upload-artifact@v4
         with:
